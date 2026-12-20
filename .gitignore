@@ -25,3 +25,9 @@ temp_output/
 
 .env
 *.env
+
+# ARC data and generated submissions (download data locally, see README)
+data/
+outputs/submissions/
+__pycache__/
+*.py[cod]
