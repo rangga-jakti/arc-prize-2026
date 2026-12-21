@@ -42,7 +42,7 @@ src/
 | Dataset | Tasks | Score |
 |---------|-------|-------|
 | Training (1000 tasks) | 1000 | ~5% |
-| Kaggle hidden test | 240 | not recorded |
+| Kaggle public and private | 240 | 0.00 across 19 submissions |
 
 **Key finding**: transforms with perfect training score (1.0) are 100% reliable on training
 data. The solver only commits to a prediction in that case, which keeps precision high and
