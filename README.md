@@ -35,6 +35,8 @@ src/
   config.py            paths and solver settings
   utils/data_loader.py loads ARC task JSON files
   visualization/       grid rendering for debugging
+tests/                 automated tests on synthetic grids, no data needed
+experiments/           manual analysis and evaluation scripts (need data/)
 ```
 
 ## Results
@@ -72,12 +74,20 @@ Download the competition data from
 ## Usage
 
 ```powershell
-# Test on training data
-python test_full.py
+# Run the automated tests (49 tests, synthetic grids, no data needed)
+pip install -r requirements-dev.txt
+python -m pytest -q
+
+# Evaluate on the full training set (needs data/, takes minutes)
+python -m experiments.evaluate_full
 
 # Generate submission for the test set
 python generate_submission_v3.py
 ```
+
+The optional LLM solver in `solver/rules/llm_solver.py` needs the `groq`
+package (`pip install groq`) and an API key from the environment; it is
+not part of the rule-based submission path above.
 
 ## Lessons Learned
 
