@@ -1,5 +1,7 @@
 # solver/rules/transformations.py
 
+from collections import deque
+
 import numpy as np
 from typing import Dict
 
@@ -37,6 +39,8 @@ def flip_diagonal(grid):
 
 
 def tile_repeat(grid, n_rows=3, n_cols=3):
+    if n_rows < 1 or n_cols < 1:
+        raise ValueError('tile dimensions must be at least 1')
     return np.tile(
         to_np(grid),
         (n_rows, n_cols)
@@ -48,7 +52,8 @@ def crop(grid, r1, c1, r2, c2):
 
 
 def scale_up(grid, factor=2):
-
+    if factor < 1:
+        raise ValueError('scale factor must be at least 1')
     return np.kron(
         to_np(grid),
         np.ones((factor, factor), dtype=int)
@@ -56,7 +61,8 @@ def scale_up(grid, factor=2):
 
 
 def scale_down(grid, factor=2):
-
+    if factor < 1:
+        raise ValueError('scale factor must be at least 1')
     g = to_np(grid)
 
     return g[::factor, ::factor].tolist()
@@ -115,6 +121,8 @@ def most_common_color(grid, exclude=None):
 
     if exclude is not None:
         g = g[g != exclude]
+    if g.size == 0:
+        raise ValueError('most_common_color: no colors left to count')
 
     values, counts = np.unique(
         g,
@@ -130,6 +138,8 @@ def least_common_color(grid, exclude=None):
 
     if exclude is not None:
         g = g[g != exclude]
+    if g.size == 0:
+        raise ValueError('least_common_color: no colors left to count')
 
     values, counts = np.unique(
         g,
@@ -188,7 +198,7 @@ def fill_enclosed(
         dtype=bool
     )
 
-    queue = []
+    queue = deque()
 
     # Border flood fill
     for r in range(rows):
@@ -221,7 +231,7 @@ def fill_enclosed(
 
     while queue:
 
-        r, c = queue.pop(0)
+        r, c = queue.popleft()
 
         for dr, dc in [
             (-1, 0),

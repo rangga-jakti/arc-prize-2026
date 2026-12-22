@@ -12,7 +12,7 @@ def get_background_color(grid):
 def fill_object_interior(grid, fill_color=None):
     """
     Temukan objek tertutup (enclosed), isi bagian dalamnya.
-    Cocok untuk task 00d62c1b — kotak dengan interior kosong.
+    Cocok untuk task 00d62c1b - kotak dengan interior kosong.
     """
     g = np.array(grid).copy()
     bg = get_background_color(grid)

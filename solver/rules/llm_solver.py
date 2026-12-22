@@ -1,7 +1,18 @@
 # solver/rules/llm_solver.py
 import re
 import time
-from groq import Groq
+
+
+def _make_client(api_key=None):
+    # Imported lazily: groq is an optional dependency, and importing
+    # this module must not fail when it is not installed.
+    try:
+        from groq import Groq
+    except ImportError as exc:
+        raise ImportError(
+            'groq is not installed; run: pip install groq'
+        ) from exc
+    return Groq(api_key=api_key) if api_key else Groq()
 
 def grid_to_str(grid):
     return '\n'.join(' '.join(map(str, row)) for row in grid)
@@ -19,6 +30,8 @@ def validate_grid(grid, expected_shape=None):
     if not grid or not isinstance(grid, list):
         return False
     if not all(isinstance(row, list) and len(row) > 0 for row in grid):
+        return False
+    if not all(isinstance(v, int) and 0 <= v <= 9 for row in grid for v in row):
         return False
     if len(set(len(row) for row in grid)) != 1:
         return False
@@ -56,38 +69,6 @@ STRICT OUTPUT FORMAT:
 
     prompt += f"Test:\nIN:\n{grid_to_str(task['test'][0]['input'])}\nOUT:\n"
     return prompt
-def make_arc_prompt(task):
-    # Hitung expected output size
-    test_inp = task['test'][0]['input']
-    h = len(test_inp)
-    w = len(test_inp[0])
-
-    # Cek apakah output size berubah di training
-    out_shapes = [(len(p['output']), len(p['output'][0])) for p in task['train']]
-    in_shapes  = [(len(p['input']),  len(p['input'][0]))  for p in task['train']]
-
-    if len(set(out_shapes)) == 1 and out_shapes[0] != in_shapes[0]:
-        oh, ow = out_shapes[0]
-        size_hint = f"Output must be exactly {oh} rows x {ow} cols."
-    else:
-        size_hint = f"Output must be exactly {h} rows x {w} cols."
-
-    prompt = f"""Solve this ARC puzzle. Find the pattern from examples and apply to test.
-
-STRICT OUTPUT FORMAT:
-- Output ONLY digits separated by spaces
-- Exactly one row per line
-- {size_hint}
-- NO explanation, NO markdown, NO extra text whatsoever
-
-"""
-    for i, pair in enumerate(task['train']):
-        prompt += f"Example {i+1}:\nIN:\n{grid_to_str(pair['input'])}\nOUT:\n{grid_to_str(pair['output'])}\n\n"
-
-    prompt += f"Test:\nIN:\n{grid_to_str(task['test'][0]['input'])}\nOUT:\n"
-    return prompt
-
-
 def llm_solve_task(task, client, model="llama-3.3-70b-versatile", max_retries=3):
     test_inp = task['test'][0]['input']
     expected_shape = (len(test_inp), len(test_inp[0]))
@@ -130,7 +111,7 @@ def llm_solve_task(task, client, model="llama-3.3-70b-versatile", max_retries=3)
                 print(f"  Rate limit, tunggu {wait}s...")
                 time.sleep(wait)
             elif "401" in err:
-                print(f"  Auth error — cek API key!")
+                print("  Auth error, cek API key!")
                 return None
             else:
                 print(f"  Error: {e}")
