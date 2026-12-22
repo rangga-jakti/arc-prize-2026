@@ -1,33 +1,27 @@
 # Virtual environment
 venv/
-# Data files (terlalu besar)
+
+# Competition data (download locally, see README) and submissions
 data/
-# Outputs/submissions
-outputs/submissions/*.json
+outputs/submissions/
 submission.json
+
 # Temporary files
 temp_*/
-*.png
-*.log
-# Python cache
-__pycache__/
-*.pyc
-*.pyo
-.pytest_cache/
-# Jupyter
-.ipynb_checkpoints/
-# IDE
-.vscode/
-.idea/
-# Notebook temp
 temp_notebook*/
 temp_output/
+*.png
+*.log
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Jupyter and IDE
+.ipynb_checkpoints/
+.vscode/
+.idea/
 
 .env
 *.env
-
-# ARC data and generated submissions (download data locally, see README)
-data/
-outputs/submissions/
-__pycache__/
-*.py[cod]

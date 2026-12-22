@@ -1,6 +1,7 @@
 # solver/search/chainer.py
-import numpy as np
-from solver.search.scorer import score_against_all_pairs, score_prediction
+import copy
+
+from solver.search.scorer import score_against_all_pairs
 
 def chain_two_transforms(fn1, fn2):
     """Buat fungsi baru: apply fn1 dulu, lalu fn2."""
@@ -69,7 +70,7 @@ def search_chained_transforms(task, base_transforms, top_singles=8):
                         pred = chained_fn(test['input'])
                         predictions.append(pred)
                     except Exception:
-                        predictions.append(test['input'])
+                        predictions.append(copy.deepcopy(test['input']))
 
                 results.append({
                     'transform'  : chain_name,

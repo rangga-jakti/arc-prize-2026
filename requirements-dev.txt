@@ -1,0 +1,4 @@
+# Test suite only needs numpy and pytest. For running the solver,
+# experiments, and visualization, install requirements.txt instead.
+numpy>=2.1.0
+pytest>=8.2.0

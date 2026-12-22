@@ -92,7 +92,7 @@ if __name__ == "__main__":
     print()
     for cat, transforms in TRANSFORMATION_CATEGORIES.items():
         freq = FREQUENCY_ESTIMATE.get(cat, "?")
-        print(f"[{cat}] ({freq}) — {len(transforms)} transforms:")
+        print(f"[{cat}] ({freq}) - {len(transforms)} transforms:")
         for t in transforms:
             print(f"   • {t}")
         print()

@@ -1,8 +1,9 @@
 # solver/search/engine.py
+import copy
+
 import numpy as np
 from solver.rules.transformations import TRANSFORM_REGISTRY
-from solver.rules.object_detector import detect_all_objects, get_color_regions
-from solver.search.scorer import score_against_all_pairs, is_perfect, score_prediction
+from solver.search.scorer import score_against_all_pairs, score_prediction
 from solver.rules.line_solver import LINE_TRANSFORMS
 from solver.rules.object_solver import (
     build_interior_fill_transforms,
@@ -117,22 +118,32 @@ def search_single_transforms(task):
                 pred = fn(test['input'])
                 predictions.append(pred)
             except Exception:
-                predictions.append(test['input'])
+                predictions.append(copy.deepcopy(test['input']))
         results.append({
             'transform': name,
             'score': score,
             'predictions': predictions,
         })
+    # Stable sort: ties keep insertion order, which is the
+    # curated priority order transforms were added in.
     results.sort(key=lambda x: x['score'], reverse=True)
     return results
+
+
 def solve_task(task, top_k=3):
+    if top_k < 1:
+        raise ValueError('top_k must be at least 1')
     from solver.search.chainer import search_chained_transforms
     single_results = search_single_transforms(task)
     if not single_results:
-        return [{'transform': 'identity', 'score': 0.0, 'predictions': [t['input'] for t in task['test']]}]
+        return [{'transform': 'identity', 'score': 0.0,
+                 'predictions': [copy.deepcopy(t['input']) for t in task['test']]}]
     best_score = single_results[0]['score']
     if best_score < 1.0:
-        from solver.rules.color_solver import build_multi_recolor_transforms, build_geometric_plus_color
+        from solver.rules.color_solver import (
+            build_geometric_plus_color,
+            build_multi_recolor_transforms,
+        )
         train_pairs = task['train']
         base = {}
         base.update(TRANSFORM_REGISTRY)
@@ -142,11 +153,38 @@ def solve_task(task, top_k=3):
         except Exception:
             pass
         chain_results = search_chained_transforms(task, base, top_singles=8)
-        all_results = single_results + chain_results
+        # Geometric + learned recolor, tried directly: the recolor half
+        # often scores 0 on its own, so chaining top singles never
+        # reaches it. Only kept when it beats the best single, and
+        # only on this path, so the perfect-only submission search in
+        # search_single_transforms keeps its precision.
+        geom_color_results = []
+        try:
+            candidates = build_geometric_plus_color(train_pairs, TRANSFORM_REGISTRY)
+        except Exception:
+            candidates = {}
+        for name, fn in candidates.items():
+            score = score_against_all_pairs(fn, train_pairs)
+            if score <= best_score:
+                continue
+            predictions = []
+            for test in task['test']:
+                try:
+                    predictions.append(fn(test['input']))
+                except Exception:
+                    predictions.append(copy.deepcopy(test['input']))
+            geom_color_results.append({
+                'transform': name,
+                'score': score,
+                'predictions': predictions,
+            })
+        all_results = single_results + chain_results + geom_color_results
         all_results.sort(key=lambda x: x['score'], reverse=True)
         return all_results[:top_k]
     return single_results[:top_k]
 def evaluate_solver(tasks, max_tasks=100):
+    if max_tasks < 0:
+        raise ValueError('max_tasks must not be negative')
     perfect = 0
     partial = 0
     failed = 0
@@ -169,7 +207,8 @@ def evaluate_solver(tasks, max_tasks=100):
                 partial += 1
             else:
                 failed += 1
-    print(f"Perfect: {perfect}/{total} ({perfect/total*100:.1f}%)")
-    print(f"Partial: {partial}/{total} ({partial/total*100:.1f}%)")
-    print(f"Failed:  {failed}/{total} ({failed/total*100:.1f}%)")
+    pct = (lambda n: n / total * 100) if total else (lambda n: 0.0)
+    print(f"Perfect: {perfect}/{total} ({pct(perfect):.1f}%)")
+    print(f"Partial: {partial}/{total} ({pct(partial):.1f}%)")
+    print(f"Failed:  {failed}/{total} ({pct(failed):.1f}%)")
     return {'perfect': perfect, 'partial': partial, 'failed': failed, 'total': total}

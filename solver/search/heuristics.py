@@ -177,7 +177,7 @@ def suggest_operations(task):
                     'RECOLOR_LARGEST',
                 ])
 
-        except:
+        except (KeyError, TypeError, IndexError):
 
             pass
 
@@ -230,7 +230,7 @@ def suggest_operations(task):
                     'RECOLOR_LARGEST',
                 ])
 
-        except:
+        except (KeyError, TypeError, IndexError):
 
             pass
 
