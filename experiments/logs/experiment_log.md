@@ -1,6 +1,6 @@
-# ARC Prize 2026 — Experiment Log
+# ARC Prize 2026 - Experiment Log
 
-## Experiment 001 — Rule-Based Solver v1
+## Experiment 001 - Rule-Based Solver v1
 **Date:** 2026-05-07
 **Training score:** 3.07% (33/1076 perfect)
 **Kaggle submission:** v1-rule-based (scoring...)
